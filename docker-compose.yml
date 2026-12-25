@@ -1,0 +1,52 @@
+# Tests the dotfiles setup on a clean Ubuntu 26.04 machine.
+#
+# The repo is mounted read-only at /dotfiles; everything setup.sh creates
+# (tool installs, clones, stowed symlinks) lands in the container user's $HOME.
+# setup.sh runs as a non-root user with passwordless sudo, like a real machine.
+#
+# Run with:
+#   docker compose run --rm dotfiles-test
+#
+# Note: this compiles neovim, lazygit, yazi, jj, starship and zoxide from
+# source. Expect a slow first run.
+services:
+  dotfiles-test:
+    image: ubuntu:26.04
+    working_dir: /dotfiles
+    volumes:
+      - .:/dotfiles:ro
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        # Minimal bootstrap: sudo for setup.sh, git/curl for its clones.
+        apt-get update
+        DEBIAN_FRONTEND=noninteractive apt-get install -y sudo git curl ca-certificates
+
+        useradd -m -s /bin/bash tester
+        echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+
+        # The actual test: full setup as a normal user.
+        runuser -l tester -c 'cd /dotfiles && ./setup.sh'
+
+        # Smoke tests. PATH must include the dirs setup.sh installs into.
+        runuser -l tester -c '
+          export PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH"
+          test -e "$HOME/.config/nvim/init.lua"       # stow deployed nvim config
+          test -e "$HOME/.config/fish/config.fish"    # stow deployed fish config
+          test -d "$HOME/.tmux/plugins/tpm"           # tpm cloned by setup.sh
+          test -x "$HOME/.local/bin/package-version-server"
+          nvim --version | head -1
+          zig version
+          jj --version
+          stow --version
+          starship --version
+          zoxide --version
+          sesh --version
+          yazi --version
+          lazygit --version
+          fish -c "echo fish config parses"
+          tmux -L smoke -f "$HOME/.config/tmux/tmux.conf" new-session -d
+          tmux -L smoke kill-server
+          echo "setup OK"
+        '

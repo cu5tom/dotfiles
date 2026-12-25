@@ -5,5 +5,10 @@
     "scrollbar": false,
     "thinking": "hide"
   },
-  "animations": true
+  "animations": true,
+  "keybinds": {
+    "session.tab.next": "alt+n",
+    "session.tab.previous": "alt+p",
+    "session.tab.history.back": "alt+h"
+  }
 }
