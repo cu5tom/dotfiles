@@ -256,7 +256,7 @@ require("luasnip.loaders.from_vscode").lazy_load()
 require("minuet").setup({
   provider = "openai",
   n_completions = 1,
-  context_window = 512,
+  context_window = 2048,
   provider_options = {
     openai = {
       api_key = ai.api_key_env,
