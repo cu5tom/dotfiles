@@ -1,6 +1,6 @@
 vim.api.nvim_create_autocmd("TextYankPost", {
 	callback = function()
-		vim.hl.on_yank()
+		vim.hl.hl_op()
 	end,
 })
 
@@ -20,14 +20,26 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- restore cursor to file position in previous editing session
 vim.api.nvim_create_autocmd("BufReadPost", {
+	group = vim.api.nvim_create_augroup("restore_cursor", { clear = true }),
 	callback = function(args)
+		-- only restore when the buffer is actually displayed; otherwise setting
+		-- the cursor on window 0 would move it in whatever buffer that window shows
+		if vim.api.nvim_win_get_buf(0) ~= args.buf then
+			return
+		end
+
 		local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
 		local line_count = vim.api.nvim_buf_line_count(args.buf)
 
 		if mark[1] > 0 and mark[1] <= line_count then
-			vim.api.nvim_win_set_cursor(0, mark)
+			local win = vim.api.nvim_get_current_win()
+			vim.api.nvim_win_set_cursor(win, mark)
 			vim.schedule(function()
-				vim.cmd("normal! zz")
+				if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == args.buf then
+					vim.api.nvim_win_call(win, function()
+						vim.cmd("normal! zz")
+					end)
+				end
 			end)
 		end
 	end,

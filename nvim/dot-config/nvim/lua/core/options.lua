@@ -1,6 +1,5 @@
 vim.g.netrw_banner = 0
 vim.g.have_nerd_font = true
-vim.g.lazydev_enabled = true
 
 vim.o.autoindent = true
 vim.opt.autoread = true

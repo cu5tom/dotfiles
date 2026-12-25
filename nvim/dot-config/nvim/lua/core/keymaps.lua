@@ -25,11 +25,11 @@ vim.keymap.set("n", "<C-u>", "<C-u>zz", opts)
 vim.keymap.set("n", "n", "nzzzv", opts)
 vim.keymap.set("n", "N", "Nzzzv", opts)
 
--- Move window focus
--- vim.keymap.set("n", "<C-h>", "<C-w><C-h>", opts)
--- vim.keymap.set("n", "<M-l>", "<C-w><C-l>", opts)
--- vim.keymap.set("n", "<C-j>", "<C-w><C-j>", opts)
--- vim.keymap.set("n", "<C-k>", "<C-w><C-k>", opts)
+-- Move window focus (Ctrl + h/j/k). <C-l> is intentionally left unmapped so the
+-- built-in nohlsearch / multicursor reset keeps working; right-window nav is <A-l>.
+vim.keymap.set("n", "<C-h>", "<C-w><C-h>", opts)
+vim.keymap.set("n", "<C-j>", "<C-w><C-j>", opts)
+vim.keymap.set("n", "<C-k>", "<C-w><C-k>", opts)
 
 -- Indentation
 vim.keymap.set("v", "<", "<gv", opts)
@@ -57,8 +57,10 @@ for _, mode in ipairs(modes) do
 	end
 end
 
--- local enabledModes = { "c", "i", "o", "t", "s", "x" }
-for _, mode in ipairs(modes) do
+-- Alt + h/j/k/l move the cursor in insert and other modes. Normal mode is
+-- excluded: <A-h/j/k/l> there drive window/pane navigation (nvim-tmux-navigation).
+local alt_modes = { "i", "o", "v", "t", "s", "x" }
+for _, mode in ipairs(alt_modes) do
 	vim.keymap.set(mode, "<A-h>", "<Left>", opts)
 	vim.keymap.set(mode, "<A-j>", "<Down>", opts)
 	vim.keymap.set(mode, "<A-k>", "<Up>", opts)
