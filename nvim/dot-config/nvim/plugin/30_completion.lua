@@ -53,7 +53,7 @@ require("blink.cmp").setup({
 		["<C-l>"] = { "snippet_forward", "fallback" },
 		["<C-h>"] = { "snippet_backward", "fallback" },
 		["<C-k>"] = { "show_signature", "hide_signature", "fallback" },
-		-- manual minuet completion, mirroring minuet's make_blink_map but
+		-- manual AI completion, mirroring minuet's make_blink_map but
 		-- only while the AI server is reachable
 		["<M-y>"] = {
 			function(cmp)
@@ -261,7 +261,7 @@ require("minuet").setup({
     openai = {
       api_key = ai.api_key_env,
       name = "Strata",
-      end_point = ai.base_url .. "/v1/chat/completions",
+      end_point = (ai.base_url or "") .. "/v1/chat/completions",
       model = ai.model,
       optional = {
         max_tokens = 1024,
@@ -271,3 +271,7 @@ require("minuet").setup({
     }
   },
 })
+
+ai.on_model_change(function(model)
+  require("minuet").config.provider_options.openai.model = model
+end)
