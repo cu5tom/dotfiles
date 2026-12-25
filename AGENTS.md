@@ -1,165 +1,60 @@
-# AGENTS.md - Development Guidelines for Dotfiles Repository
+# AGENTS.md
 
-## Repository Overview
+Dotfiles repo, deployed with GNU Stow. No build/test pipeline — "verification" means configs still parse/load (nvim starts, `fish -c`, `tmux -f`, etc.).
 
-This is a dotfiles repository managed with GNU Stow. It contains configurations for:
-- **Neovim** (`nvim/`) - Main IDE with lazy.nvim plugin manager
-- **Fish Shell** (`fish/`) - Shell configuration
-- **Bash** (`bash/`) - Shell aliases and environment
-- **Tmux** (`tmux/`) - Terminal multiplexer
-- **Starship** (`starship/`) - Cross-shell prompt
-- **Yazi** (`yazi/`) - File manager
-- **Lazygit** (`lazygit/`) - TUI for git
-- **Sesh** (`sesh/`) - Session manager
-- **Ripgrep** (`ripgrep/`) - Search tool
-- **OpenCode** (`opencode/`) - AI coding assistant
+## Stow layout (easy to get wrong)
 
-## Build/Lint/Test Commands
+- `.stowrc` sets `--dotfiles`, so layout determines target:
+  - `bash/.bashrc` -> `~/.bashrc` (dotfile sits directly in the package dir)
+  - `<tool>/dot-config/<tool>/...` -> `~/.config/<tool>/...` (e.g. `nvim/dot-config/nvim/` -> `~/.config/nvim/`)
+  - `ripgrep/.ripgreprc` -> `~/.ripgreprc`
+- `.stowrc`/`.stow-local-ignore` exclude `.gitconfig`, `.jj`, `setup.*` — never stowed.
+- Deploy: `./setup.sh` (stows `bash fish lazygit nvim opencode ripgrep sesh starship tmux yazi`) or `./setup.fish` (same minus `opencode ripgrep yazi`). If you add a new top-level tool dir, add it to BOTH scripts.
 
-This repository contains dotfiles and Neovim configuration. No traditional build/test commands exist.
+## Neovim — requires Neovim 1.x (nightly)
 
-### Setup/Deployment
-```bash
-./setup.sh          # Deploy dotfiles via GNU Stow
-./setup.fish        # Alternative using Fish shell
-```
+- Uses **native 1.x APIs**, NOT the stable/lazy.nvim way. Do not reintroduce lazy.nvim, `lazy-lock.json`, or `lspconfig`-style `require("lspconfig").X.setup()`:
+  - Plugins: `vim.pack.add({...})` in `lua/pack.lua`, revisions pinned in `nvim-pack-lock.json`, feature configs in `plugin/*.lua` (numeric prefix = load order)
+  - LSP: native `vim.lsp.config(name, {...})` in `plugin/40_lsp.lua`
+  - `init.lua` loads `vim._core.ui2` (private 1.x API)
+- Update plugins: `:lua vim.pack.update()` (no user-command wrapper; `core/usrcmd.lua` was removed on purpose).
+- LSP servers/tools installed via mason.nvim; `ensure_installed` list in `plugin/40_lsp.lua` (includes oxfmt/oxlint/stylua/php-cs-fixer used for formatting).
+- Lua lint: `selene --config nvim/dot-config/nvim/selene.toml <file>` (`std = "neovim"`, vim globals allowed).
+- Leader key is Space; arrow keys intentionally disabled.
 
-### Formatting (Neovim)
-- **Format current buffer**: `<leader>bf` in Neovim (conform.nvim)
-- **Format Lua files**: `stylua <file>` (uses mason-installed stylua)
-- **Format JS/TS/Vue**: `oxfmt <file>` (via nvim-lspconfig)
-- **Format PHP**: `php-cs-fixer` (via nvim-lspconfig)
+## Repo/VCS quirks
 
-### Linting
-- **Lint Lua**: `selene --config nvim/dot-config/nvim/selene.toml <file>`
-- **Lint JS/TS/Vue**: `oxlint <file>` (via nvim-lint)
+- Dual VCS: git is the base, Jujutsu (`.jj/`) is the working overlay — `jj` auto-imports git changes; keep commits git-compatible.
+- tmux plugins (`tmux/dot-config/tmux/plugins/*`) are committed as git submodule entries **without a `.gitmodules`**; jj printing "ignoring git submodule" for them is expected. Install plugins with tpm inside tmux (prefix+I).
+- The `test.*` files at repo root are tracked fixtures for exercising nvim LSP/formatters — do not delete or "clean up".
+- `.gitignore` entry `tmux/.config/tmux/plugins` is stale (real path is `tmux/dot-config/tmux/plugins`); the plugins are tracked anyway.
 
-### Neovim Development
-```bash
-# Execute current buffer (in Neovim)
-<Space><Space>x  -- Save and source current file
+## fish
 
-# Reinstall plugins
-:Lazy sync
-```
+- Plugins via fisher, but all vendored plugin files (fzf, nvm, autopair, done) are committed under `fish/dot-config/fish/` (`functions/`, `conf.d/`, `completions/`). `fish_plugins` and `fish_variables` are committed — edit them in place rather than relying on runtime state.
+- `config.fish` expects `starship` and `zoxide` binaries; abbreviations (`t` = sesh connect via fzf, `gg` = lazygit) are defined there.
 
-## Code Style Guidelines
+## ripgrep
 
-### Lua (Neovim Configuration)
-- **Formatter**: stylua (2-space indentation, 120 column width)
-- **Linter**: selene with `std = "neovim"` (see `nvim/selene.toml`)
-- **Type annotations**: EmmyLua format (e.g., `---@type LazySpec`, `---@class Foo`)
-- **Imports**: Use `require()` for modules
-- **Naming**:
-  - Variables/functions: `camelCase`
-  - Modules/classes/tables returning specs: `PascalCase`
-  - Private module functions: prefix with `M.` in `local M = {}` pattern
-- **Error handling**: Use `assert()` or `error()` for unrecoverable failures
-- **Key guidelines from selene.toml**:
-  - `global_usage = "allow"` (vim globals allowed)
-  - `if_same_then_else = "allow"`
-  - `mixed_table = "allow"`
+- `ripgrep/.ripgreprc` forces `--no-ignore` (so `.gitignore` is NOT honored) and excludes `.git`, `.jj`, `node_modules`. `nvim/.rg` is a per-directory override (`--hidden`).
 
-### JavaScript/TypeScript/Vue
-- **Formatter**: oxfmt (via LSP)
-- **Linter**: oxlint (currently enabled)
-- **Imports**: ES6 import/export syntax
-- **Naming**: camelCase for variables/functions, PascalCase for components
-- **Types**: TypeScript with strict typing when possible
+## opencode
 
-### General
-- **Line endings**: Unix (LF)
-- **Indentation**: 2 spaces (Lua), varies for other languages
-- **Quotes**: Double quotes preferred for strings
-- **No trailing whitespace**
-- **No unused variables/imports**
+- `opencode/` stows `~/.config/opencode/`: local llama.cpp provider in `opencode.json` plus skills under `skills/` (grill-me, grilling, unslop). `node_modules/`, `package.json`, lockfiles are committed for `@opencode-ai/plugin`.
 
-## Neovim Configuration Structure
+## Conventions
 
-```
-nvim/dot-config/nvim/
-├── init.lua                 # Entry point, lazy.nvim setup
-├── selene.toml             # Lua linter config
-├── lazy-lock.json          # Plugin lockfile
-└── lua/
-    ├── core/
-    │   ├── options.lua      # Neovim options (vim.opt)
-    │   ├── keymaps.lua      # Global keymaps
-    │   ├── augroups.lua     # Autocommand groups
-    │   ├── config.lua       # Runtime config (diagnostics, highlights)
-    │   └── utils.lua        # Utility functions
-    └── plugins/
-        ├── ai.lua           # OpenCode AI assistant
-        ├── lsp.lua          # LSP configuration
-        ├── completion.lua   # blink.cmp
-        ├── formatting.lua   # conform.nvim
-        ├── linting.lua      # nvim-lint
-        ├── snacks.lua       # snacks.nvim
-        ├── git.lua          # Git integration
-        ├── debugging.lua    # DAP configuration
-        ├── db.lua           # Database tools
-        └── editor/
-            ├── keymaps.lua  # Which-key bindings
-            ├── statusline.lua # lualine config
-            └── ...
-```
+- Default git branch: `master` (`init.defaultBranch = master` in `.gitconfig`).
 
-### Plugin Patterns (lazy.nvim)
-```lua
----@type LazySpec
-return {
-  {
-    "author/plugin",
-    dependencies = { "dep1", { "dep2", opts = {} } },
-    event = "VeryLazy",  -- or ft = "lua", or cmd = "Command"
-    opts = {},           -- or config = function() end
-    keys = {},           -- for keymap-style lazy loading
-  },
-}
-```
+## graphify
 
-## Git Conventions
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
-- **Default branch**: `master`
-- **Diff algorithm**: histogram with `linematch:60`
-- **Rebase**: autosquash, autostash, updateRefs enabled
-- **Push**: simple default with autoSetupRemote
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
-## Tmux Integration
-
-- **Plugin manager**: tpm (tmux-plugins/tpm)
-- **Plugins**: tmux-sensible, tmux-continuum, tmux-resurrect, tmux-nova
-- **Keybindings** (tmux-nova):
-  - `C-o`: Toggle OpenCode interface
-  - `O`: Show OpenCode help
-  - `C-O`: Session management panel
-  - `M-o`: Send pane content to OpenCode
-  - `C-M-o`: Send git status to OpenCode
-  - `M-O`: Analyze project structure
-
-## OpenCode AI Assistant
-
-### Keybindings (Neovim)
-- **Core**: `<leader>oa` (ask), `<leader>os` (select), `<leader>o+` (add)
-- **Lua/Neovim**: `<leader>old` (debug), `<leader>olo` (optimize), `<leader>olp` (review)
-- **Dotfiles**: `<leader>oda` (audit), `<leader>oco` (optimize), `<leader>osh` (shell)
-- **Workflow**: `<leader>ogw` (git), `<leader>ots` (testing), `<leader>osa` (security)
-- **Session**: `<leader>ot` (toggle), `<leader>oc` (command), `<leader>on` (new)
-
-### Custom Prompts (see `lua/plugins/ai.lua`)
-- `lua_debug`: Debug Lua/Neovim code for common issues
-- `lua_optimize`: Optimize for performance and readability
-- `lua_document`: EmmyLua annotation documentation
-- `dotfiles_audit`: Security and best practices audit
-- `git_workflow`: Analyze git workflow improvements
-- `performance_profile`: Performance bottleneck analysis
-
-### Available Skills
-- **grill-me**: Stress-test plans and designs via relentless questioning
-
-## Important Notes
-
-1. **Do NOT commit secrets**: Never add `.env`, credentials, or API keys
-2. **Stow structure**: All configs live in `*/dot-config/*/` subdirectories
-3. **Mason packages**: LSPs and formatters installed via `nvim/dot-config/nvim/lua/plugins/lsp.lua`
-4. **Plugin updates**: Run `:Lazy sync` in Neovim after adding/removing plugins
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
