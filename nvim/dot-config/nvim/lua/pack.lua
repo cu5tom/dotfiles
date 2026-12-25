@@ -10,6 +10,8 @@ vim.pack.add({
 	-- Statusline
 	"https://github.com/nvim-lualine/lualine.nvim",
 	-- Completion
+	"https://github.com/milanglacier/minuet-ai.nvim",
+	"https://github.com/alexandre-abrioux/blink-cmp-npm.nvim",
 	{
 		src = "https://github.com/saghen/blink.cmp",
 		version = vim.version.range("1.*"),
@@ -27,7 +29,6 @@ vim.pack.add({
 	"https://github.com/jay-babu/mason-nvim-dap.nvim",
 	"https://github.com/nvim-neotest/nvim-nio",
 	"https://github.com/rcarriga/nvim-dap-ui",
-	"https://github.com/mxsdev/nvim-dap-vscode-js",
 	"https://github.com/mfussenegger/nvim-dap",
 	-- Treesitter
 	{
@@ -62,7 +63,7 @@ vim.pack.add({
 	-- Git
 	"https://github.com/NeogitOrg/neogit",
 	"https://github.com/nvim-lua/plenary.nvim",
-	"https://github.com/sindrets/diffview.nvim",
+	"https://github.com/dlyongemallo/diffview-plus.nvim",
 	"https://github.com/lewis6991/gitsigns.nvim",
 	"https://github.com/martindur/zdiff.nvim",
 	-- Markdown

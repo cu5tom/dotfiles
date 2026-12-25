@@ -62,7 +62,6 @@ require("dap").adapters = {
 		type = "executable",
 		command = "node",
 		args = { vim.fn.stdpath("data") .. "/mason/packages/php-debug-adapter/extension/out/phpDebug.js" },
-		cwd = "${workspaceFolder}",
 	},
 	["pwa-node"] = {
 		type = "server",
@@ -94,16 +93,16 @@ for _, language in ipairs({ "typescript", "javascript" }) do
 			port = 9229,
 		},
 	}
-
-	require("dap").configurations.php = {
-		{
-			type = "php",
-			request = "launch",
-			name = "Listen for XDebug on Docker",
-			port = 9003,
-			pathMappings = {
-				["/var/www/html"] = "${workspaceFolder}",
-			},
-		},
-	}
 end
+
+require("dap").configurations.php = {
+	{
+		type = "php",
+		request = "launch",
+		name = "Listen for XDebug on Docker",
+		port = 9003,
+		pathMappings = {
+			["/var/www/html"] = "${workspaceFolder}",
+		},
+	},
+}

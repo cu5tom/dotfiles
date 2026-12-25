@@ -1,5 +1,4 @@
-vim.pack.add({ "https://github.com/nvim-mini/mini.misc" })
-
+-- mini.misc ships with mini.nvim (added in pack.lua)
 local misc = require("mini.misc")
 
 local M = {}

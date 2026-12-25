@@ -1,10 +1,7 @@
 local loader = require("mini-loader")
 
+-- noice.nvim/nui.nvim are already added at startup in pack.lua; defer only the setup
 loader.later(function()
-	vim.pack.add({
-	  "https://github.com/folke/noice.nvim",
-	  "https://github.com/MunifTanjim/nui.nvim"
-	})
 	require("noice").setup({
 		routes = {
 			{

@@ -40,8 +40,8 @@ require("lualine").setup({
 		theme = "auto",
 		section_separators = { left = "", right = "" },
 		component_separators = { left = "", right = "" },
-		disabled_filetypes = { "neo-tree" },
-		always_devide_middle = true,
+		disabled_filetypes = {},
+		always_divide_middle = true,
 	},
 	sections = {
 		lualine_a = { mode },

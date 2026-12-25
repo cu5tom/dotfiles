@@ -1,3 +1,8 @@
+-- nvim-treesitter (main branch) bundles its queries under runtime/queries, but
+-- only the plugin root lands on the runtimepath automatically — without this,
+-- treesitter highlighting silently finds no queries for most languages.
+vim.opt.runtimepath:prepend(vim.fn.stdpath("data") .. "/site/pack/core/opt/nvim-treesitter/runtime")
+
 require("treesitter-context").setup()
 
 require("nvim-treesitter-textobjects").setup({
@@ -87,7 +92,6 @@ require("nvim-treesitter").install({
 	"regex",
 	"scss",
 	"sql",
-	"tmux",
 	"toml",
 	"tsx",
 	"twig",
@@ -98,6 +102,14 @@ require("nvim-treesitter").install({
 	"xml",
 	"yaml",
 })
+
+-- .njk (nunjucks) files get filetype "html.jinja" (set in 40_lsp.lua).
+-- get_lang() splits subfiletypes on the dot, so they would otherwise be
+-- parsed with the plain "html" parser and {% %} / {{ }} left unhighlighted.
+-- The twig grammar is an HTML+template hybrid whose tag syntax is nearly
+-- identical to nunjucks, so register it for that filetype instead.
+-- (htmldjango was rejected: its grammar errors on {%-%} whitespace control.)
+vim.treesitter.language.register("twig", "html.jinja")
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "*",
