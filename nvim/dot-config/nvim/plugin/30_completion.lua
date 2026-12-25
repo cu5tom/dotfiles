@@ -1,3 +1,45 @@
+local ai = require("core.ai")
+
+--- True when (row, col) is inside a <?php ... ?> or <?= ... ?> region, i.e.
+--- PHP code rather than embedded HTML. Used by the lsp completion provider
+--- below to suppress emmet-ls junk in PHP code.
+--- @param bufnr number
+--- @param row number 1-based line (nvim_win_get_cursor)
+--- @param col number 0-based column (nvim_win_get_cursor)
+local function in_php_region(bufnr, row, col)
+	local in_php = false
+	for i = 0, row - 1 do
+		local text = vim.api.nvim_buf_get_lines(bufnr, i, i + 1, false)[1] or ""
+		if i == row - 1 then
+			text = text:sub(1, col) -- only scan the part up to the cursor
+		end
+		local pos = 1
+		while pos <= #text do
+			-- next opening tag and next closing tag at or after pos
+			local p1 = text:find("<?php", pos, true)
+			local p2 = text:find("<?=", pos, true)
+			local open, open_len
+			if p1 and (not p2 or p1 <= p2) then
+				open, open_len = p1, 5
+			elseif p2 then
+				open, open_len = p2, 3
+			end
+			local close = text:find("?>", pos, true)
+			if not open and not close then
+				break
+			end
+			if close and (not open or close < open) then
+				in_php = false
+				pos = close + 2
+			else
+				in_php = true
+				pos = open + open_len
+			end
+		end
+	end
+	return in_php
+end
+
 require("blink.cmp").setup({
 	keymap = {
 		preset = "none",
@@ -11,6 +53,15 @@ require("blink.cmp").setup({
 		["<C-l>"] = { "snippet_forward", "fallback" },
 		["<C-h>"] = { "snippet_backward", "fallback" },
 		["<C-k>"] = { "show_signature", "hide_signature", "fallback" },
+		-- manual minuet completion, mirroring minuet's make_blink_map but
+		-- only while the AI server is reachable
+		["<M-y>"] = {
+			function(cmp)
+				if ai.is_available() then
+					return cmp.show({ providers = { "minuet" } })
+				end
+			end,
+		},
 	},
 	completion = {
 		list = {
@@ -27,6 +78,7 @@ require("blink.cmp").setup({
 		trigger = {
 			show_in_snippet = true,
 			show_on_trigger_character = true,
+			prefetch_on_insert = false,
 		},
 		documentation = {
 			auto_show = true,
@@ -86,27 +138,67 @@ require("blink.cmp").setup({
 	sources = {
 		default = {
 			"lsp",
+			"npm",
 			"snippets",
-			"path",
+			"minuet",
 			"buffer",
+			"path",
 		},
 		providers = {
+			npm = {
+				name = "npm",
+				module = "blink-cmp-npm",
+				async = true,
+				score_offset = 100,
+			},
 			lsp = {
 			  -- min_keyword_length = 1,
-			  -- score_offset = 300,
+			  score_offset = 300,
+			  -- emmet-ls knows nothing about PHP: inside <?php ?> regions it
+			  -- treats word fragments as abbreviations ($obj->prop becomes
+			  -- <1obj->...>, Foo() becomes <Foo>). Drop its items when the
+			  -- cursor is in PHP code; keep them in the HTML parts of
+			  -- .php/.phtml templates.
+			  transform_items = function(ctx, items)
+			    if vim.bo[ctx.bufnr].filetype ~= "php" then
+			      return items
+			    end
+			    if not in_php_region(ctx.bufnr, ctx.cursor[1], ctx.cursor[2]) then
+			      return items
+			    end
+			    return vim.tbl_filter(function(item)
+			      return item.client_name ~= "emmet_ls"
+			    end, items)
+			  end,
 			},
 			path = {
-			  min_keyword_length = 2,
+			  -- only show file paths after a few chars, and never above LSP/snippet items
+			  min_keyword_length = 4,
+			  score_offset = -100,
 			  opts = {
 			    get_cwd = function()
 			      return vim.fn.getcwd()
 			    end
 			  }
 			},
-			buffer = { min_keyword_length = 2 },
+			buffer = {
+			  -- words from other buffers are fallback noise: require more input, rank below LSP
+			  min_keyword_length = 4,
+			  score_offset = -100,
+			},
 			snippets = {
 			  -- min_keyword_length = 4,
 			  -- score_offset = 100,
+			},
+			minuet = {
+			  name = "minuet",
+			  module = "minuet.blink",
+			  -- keep AI completions out of the source list entirely while the
+			  -- server is unreachable
+			  enabled = ai.is_available,
+			  async = true,
+			  timeout_ms = 3000,
+			  score_offset = 50,
 			}
 		}
 	},
@@ -160,3 +252,22 @@ require("blink.cmp").setup({
 })
 
 require("luasnip.loaders.from_vscode").lazy_load()
+
+require("minuet").setup({
+  provider = "openai",
+  n_completions = 1,
+  context_window = 512,
+  provider_options = {
+    openai = {
+      api_key = ai.api_key_env,
+      name = "Strata",
+      end_point = ai.base_url .. "/v1/chat/completions",
+      model = ai.model,
+      optional = {
+        max_tokens = 1024,
+        top_p = 0.9,
+        chat_template_kwargs = { enable_thinking = false },
+      }
+    }
+  },
+})

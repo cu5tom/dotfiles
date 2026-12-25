@@ -6,8 +6,8 @@ require("mason-tool-installer").setup({
 	ensure_installed = {
 		-- "angularls",
 		"clangd",
-		"cssls",
-		"css_variables",
+		-- "cssls",
+		-- "css_variables",
 		"djlint",
 		"emmet_ls",
 		"html",
@@ -54,6 +54,45 @@ vim.lsp.document_color.enable(true, nil, { style = "virtual" })
 vim.lsp.config("jinja_lsp", {
 	filetypes = { "nunjucks", "njk", "jinja", "html.jinja" },
 	root_markers = { "package.json", ".git" },
+	-- jinja-lsp gates completion on the file extension: it only recognizes
+	-- html/jinja/j2 by default, so .njk files get no completions.
+	-- initializationOptions are merged (appended) into the default extension list.
+	init_options = {
+		template_extensions = { "njk" },
+	},
+})
+
+-- nvim assigns .njk files the filetype "html.jinja" and .php/.phtml files the
+-- filetype "php"; add both to the HTML-ish servers so emmet abbreviations and
+-- html tag/attribute completion work there too.
+-- NOTE: vim.lsp.config() REPLACES arrays, so the full emmet_ls default list
+-- from nvim-lspconfig must be repeated here.
+vim.lsp.config("emmet_ls", {
+	filetypes = {
+		"astro",
+		"css",
+		"eruby",
+		"html",
+		"htmlangular",
+		"htmldjango",
+		"html.jinja",
+		"javascriptreact",
+		"less",
+		"php",
+		"pug",
+		"sass",
+		"scss",
+		"svelte",
+		"templ",
+		"typescriptreact",
+		"vue",
+	},
+})
+
+-- html-lsp stays silent inside <?php ?> regions (verified: 0 items, 0
+-- diagnostics) while completing tags/attributes in the HTML parts.
+vim.lsp.config("html", {
+	filetypes = { "html", "html.jinja", "php" },
 })
 
 vim.lsp.config("jsonls", {
@@ -65,11 +104,23 @@ vim.lsp.config("jsonls", {
 	},
 })
 
+-- package-version-server (zed): hover latest versions + completion in package.json.
+-- Not in mason; binary installed by setup.sh into ~/.local/bin.
+if vim.fn.executable("package-version-server") == 1 then
+	vim.lsp.config("package_version_server", {
+		cmd = { "package-version-server" },
+		filetypes = { "json" },
+		root_markers = { "package.json" },
+	})
+	vim.lsp.enable("package_version_server")
+end
+
 vim.lsp.config("lua_ls", {
 	settings = {
 		Lua = {
 			diagnostics = {
-				globals = { "vim" },
+				-- Snacks is set via _G.Snacks by snacks.nvim at runtime
+				globals = { "vim", "Snacks" },
 			},
 			telemetry = { enable = false },
 			runtime = {
@@ -84,6 +135,8 @@ vim.lsp.config("lua_ls", {
 				library = {
 					[vim.fn.expand("$VIMRUNTIME/lua")] = true,
 					[vim.fn.stdpath("config") .. "/lua"] = true,
+					-- snacks.nvim annotates its module table as ---@class Snacks
+					[vim.fn.stdpath("data") .. "/site/pack/core/opt/snacks.nvim/lua"] = true,
 				},
 			},
 		},
@@ -156,7 +209,10 @@ vim.lsp.config("ts_ls", {
 --   },
 -- })
 
--- vim.lsp.config("wc_ls", {})
+-- nvim-lspconfig auto-enables every lsp/ config by default (nvim >= 0.11); its
+-- lwc_ls config attaches to html/javascript, but the binary is a lazy.nvim-era
+-- leftover that crashes during initialize ("Cannot read properties of null").
+vim.lsp.enable("lwc_ls", false)
 
 -- vim.api.nvim_create_autocmd("LspAttach", {
 --   group = vim.api.nvim_create_augroup("LspAttachConfig", { clear = true }),
