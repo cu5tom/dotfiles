@@ -134,7 +134,7 @@ vim.lsp.config("lua_ls", {
 				-- checkThirdParty = false,
 				library = {
 					[vim.fn.expand("$VIMRUNTIME/lua")] = true,
-					[vim.fn.stdpath("config") .. "/lua"] = true,
+					-- [vim.fn.stdpath("config") .. "/lua"] = false,
 					-- snacks.nvim annotates its module table as ---@class Snacks
 					[vim.fn.stdpath("data") .. "/site/pack/core/opt/snacks.nvim/lua"] = true,
 				},

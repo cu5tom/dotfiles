@@ -1,4 +1,8 @@
-local ai = require("core.ai")
+local localAi = require("local-ai")
+localAi.setup({
+  apiKeyEnv = "STRATA_API_KEY",
+  apiBaseUrl = "http://ai.local:47832/v1",
+})
 
 --- True when (row, col) is inside a <?php ... ?> or <?= ... ?> region, i.e.
 --- PHP code rather than embedded HTML. Used by the lsp completion provider
@@ -57,7 +61,7 @@ require("blink.cmp").setup({
 		-- only while the AI server is reachable
 		["<M-y>"] = {
 			function(cmp)
-				if ai.is_available() then
+				if localAi.isAvailable() then
 					return cmp.show({ providers = { "minuet" } })
 				end
 			end,
@@ -195,7 +199,7 @@ require("blink.cmp").setup({
 			  module = "minuet.blink",
 			  -- keep AI completions out of the source list entirely while the
 			  -- server is unreachable
-			  enabled = ai.is_available,
+			  enabled = localAi.isAvailable,
 			  async = true,
 			  timeout_ms = 3000,
 			  score_offset = 50,
@@ -259,10 +263,10 @@ require("minuet").setup({
   context_window = 2048,
   provider_options = {
     openai = {
-      api_key = ai.api_key_env,
+      api_key = localAi.apiKeyEnv,
       name = "Strata",
-      end_point = (ai.base_url or "") .. "/v1/chat/completions",
-      model = ai.model,
+      end_point = (localAi.apiBaseUrl or "") .. "/chat/completions",
+      model = localAi.model,
       optional = {
         max_tokens = 1024,
         top_p = 0.9,
@@ -272,6 +276,6 @@ require("minuet").setup({
   },
 })
 
-ai.on_model_change(function(model)
+localAi.onModelChange(function(model)
   require("minuet").config.provider_options.openai.model = model
 end)
