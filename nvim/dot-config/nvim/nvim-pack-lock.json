@@ -9,7 +9,7 @@
       "src": "https://github.com/L3MON4D3/LuaSnip"
     },
     "SchemaStore.nvim": {
-      "rev": "dc1d4442c946edaec7ddc2b17993360d4dd18f9f",
+      "rev": "87ec4dd1e6e2a1094dd8db01397772f880d416e4",
       "src": "https://github.com/b0o/SchemaStore.nvim"
     },
     "auto-session": {
@@ -34,7 +34,7 @@
       "src": "https://github.com/stevearc/conform.nvim"
     },
     "diffview-plus.nvim": {
-      "rev": "85618f29e24d19aa03b289eb2037d05f23f866c2",
+      "rev": "b70dd3b9ecbfb327ffc43c77ee66e8edf773a97f",
       "src": "https://github.com/dlyongemallo/diffview-plus.nvim"
     },
     "flash.nvim": {
@@ -70,11 +70,11 @@
       "src": "https://github.com/mason-org/mason.nvim"
     },
     "mini.nvim": {
-      "rev": "0ba9b9911720938f22d7c0bbdd6fd116888f6ddd",
+      "rev": "405e0ae1be9bde09a0678be6957ac5abaa37fdde",
       "src": "https://github.com/nvim-mini/mini.nvim"
     },
     "minuet-ai.nvim": {
-      "rev": "49ca355ce7e8f31d45c2f38075f497ff26982694",
+      "rev": "c54445d81c9f92dbac2539325c98e014e9603b21",
       "src": "https://github.com/milanglacier/minuet-ai.nvim"
     },
     "modicator.nvim": {
@@ -110,7 +110,7 @@
       "src": "https://github.com/mfussenegger/nvim-lint"
     },
     "nvim-lspconfig": {
-      "rev": "69e09c3172550c5c345ebdde6e57e9967733c0d9",
+      "rev": "7a253809d86cb404ca0d9047882fef8f5254350e",
       "src": "https://github.com/neovim/nvim-lspconfig"
     },
     "nvim-nio": {
@@ -122,7 +122,7 @@
       "src": "https://github.com/alexghergh/nvim-tmux-navigation"
     },
     "nvim-treesitter": {
-      "rev": "0ea9b65612c28ea189430686c57c37df9b0b9551",
+      "rev": "e5761b293d91875585ff3d96b60fb9d7d778d30a",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
